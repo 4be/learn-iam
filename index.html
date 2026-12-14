@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Learn IAM — visual guide for engineers</title>
+<meta name="description" content="A visual, mobile-friendly guide to Identity & Access Management: concepts, architecture, must-know core concepts, banking use cases solved with an IdP (ForgeRock / Ping), and a self-test quiz.">
+<meta name="theme-color" content="#f6f4ef">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f766e'/><text x='16' y='21' font-size='13' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'>IAM</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+<script>
+  (function () {
+    var t = localStorage.getItem('iam-theme');
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#/concept"><span class="brand-mark">ID</span><span>Learn IAM</span></a>
+    <nav class="topnav" aria-label="Main">
+      <a href="#/concept" data-route="concept">1 · Concept</a>
+      <a href="#/architecture" data-route="architecture">2 · Architecture</a>
+      <a href="#/core" data-route="core">3 · Core concepts</a>
+      <a href="#/usecases" data-route="usecases">4 · Use cases</a>
+      <a href="#/quiz" data-route="quiz">Quiz</a>
+    </nav>
+    <button class="theme-btn" id="themeBtn" aria-label="Toggle dark mode">◐</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ============================================================ -->
+<!-- 1. CONCEPT -->
+<!-- ============================================================ -->
+<section class="page" id="page-concept" data-title="Concept">
+  <div class="eyebrow">Part 1 · Concept</div>
+  <h1>What IAM really is</h1>
+  <p class="lead">Identity &amp; Access Management makes sure the <strong>right identity</strong> gets the <strong>right access</strong> to the <strong>right resource</strong>, for the <strong>right reason</strong>, and that you can prove it afterwards.</p>
+
+  <div class="toc">
+    <button data-go="c-four">The 4 questions</button>
+    <button data-go="c-identity">Identity</button>
+    <button data-go="c-authn">Authentication</button>
+    <button data-go="c-authz">Authorization</button>
+    <button data-go="c-fed">Federation &amp; IdP</button>
+    <button data-go="c-proto">Protocols</button>
+    <button data-go="c-tokens">Tokens</button>
+    <button data-go="c-life">Lifecycle</button>
+  </div>
+
+  <h2 id="c-four">The four questions</h2>
+  <p>Every IAM system answers these four questions, in this order. Every product, whether ForgeRock, Ping, Okta or AWS IAM, is a different implementation of the same four boxes.</p>
+  <div class="pillars">
+    <div class="pillar" style="--c:var(--blue)"><div class="n">01 · IDENTITY</div><div class="q">Who are you?</div><div class="a">An identifier plus attributes: <code>uid=adi</code>, branch, role.</div></div>
+    <div class="pillar" style="--c:var(--accent)"><div class="n">02 · AUTHN</div><div class="q">Prove it.</div><div class="a">Password, OTP, passkey, push. Produces a <em>session</em> or <em>token</em>.</div></div>
+    <div class="pillar" style="--c:var(--violet)"><div class="n">03 · AUTHZ</div><div class="q">What may you do?</div><div class="a">Policy decides: allow approving transfers ≤ 100M at your branch.</div></div>
+    <div class="pillar" style="--c:var(--amber)"><div class="n">04 · AUDIT</div><div class="q">What did you do?</div><div class="a">Immutable trail: who, what, when, from where, and how strongly they were authenticated.</div></div>
+  </div>
+  <div class="callout">
+    <b class="t">The confusion to kill first</b>
+    <p><strong>Authentication</strong> proves identity, and a failure there is a <code>401</code>. <strong>Authorization</strong> decides permission, and a failure there is a <code>403</code>. An IdP is mainly an <em>authentication</em> engine. It can feed authorization (claims, scopes, policies), but your business rules still live close to your data.</p>
+  </div>
+
+  <h2 id="c-identity">Identity: more than a username</h2>
+  <div class="grid two">
+    <div class="card">
+      <h4>Anatomy of an identity</h4>
+      <div class="table-wrap" style="margin:0;border:0">
+        <table style="min-width:0">
+          <tr><td>Identifier</td><td><code>uid</code>, email, NIK, CIF number</td></tr>
+          <tr><td>Attributes</td><td>name, branch, department, risk rating</td></tr>
+          <tr><td>Credentials</td><td>password hash, OTP seed, passkey public key</td></tr>
+          <tr><td>Entitlements</td><td>groups, roles, permissions</td></tr>
+          <tr><td>State</td><td>active, locked, suspended, terminated</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h4>Kinds of identity</h4>
+      <p><span class="pill blue">Workforce</span> employees and contractors (B2E)</p>
+      <p><span class="pill teal">Customer</span> retail and corporate users (CIAM, B2C)</p>
+      <p><span class="pill violet">Partner</span> fintechs, billers, merchants (B2B)</p>
+      <p><span class="pill amber">Non-human</span> services, batch jobs, bots, devices. Usually the <em>largest</em> group and the least governed.</p>
+    </div>
+  </div>
+  <div class="callout bank"><b class="t">Banking angle</b><p>Workforce IAM and Customer IAM (CIAM) are usually <em>separate deployments</em>, with different scale (thousands vs millions of users), different UX, different regulations and different threat models. ForgeRock and Ping are strong in CIAM. Okta Workforce typically covers employees.</p></div>
+
+  <h2 id="c-authn">Authentication: proving it</h2>
+  <div class="grid three">
+    <div class="card"><span class="pill blue">KNOW</span><h4>Knowledge</h4><p class="small muted">Password, PIN, security question. Easily phished and reused.</p></div>
+    <div class="card"><span class="pill teal">HAVE</span><h4>Possession</h4><p class="small muted">Phone (push/OTP), hardware key, <strong>bound device key</strong>.</p></div>
+    <div class="card"><span class="pill violet">ARE</span><h4>Inherence</h4><p class="small muted">Fingerprint, face. Usually unlocks a local key; the biometric itself never leaves the device.</p></div>
+  </div>
+  <p><strong>MFA</strong> means two or more <em>different</em> factor types. The useful question is not "is there MFA?" but <strong>how strong is the assurance</strong>:</p>
+  <div class="layers">
+    <div class="layer bg-amber"><b>Password only</b><span>low assurance</span></div>
+    <div class="layer bg-blue"><b>Password + SMS / OTP / push</b><span>medium, but phishable</span></div>
+    <div class="layer bg-teal"><b>Passkey / FIDO2 / device-bound key</b><span>high and phishing-resistant</span></div>
+  </div>
+  <p>An IdP records <em>how</em> you authenticated, through <code>acr</code> (assurance level), <code>amr</code> (methods used) and, in ForgeRock, the <strong>auth level</strong>. Applications use this to require <strong>step-up</strong> for risky actions.</p>
+
+  <h2 id="c-authz">Authorization: deciding</h2>
+  <div class="grid three">
+    <div class="card"><span class="pill teal">RBAC</span><h4>Role-based</h4><p class="small">User → role → permissions.<br><code>Teller</code> can <code>deposit</code>.</p><p class="small muted">Simple and auditable. Suffers role explosion as exceptions pile up.</p></div>
+    <div class="card"><span class="pill amber">ABAC</span><h4>Attribute-based</h4><p class="small"><code>allow if user.branch == acct.branch &amp;&amp; amount ≤ limit</code></p><p class="small muted">Flexible and contextual. Harder to review.</p></div>
+    <div class="card"><span class="pill violet">ReBAC</span><h4>Relationship-based</h4><p class="small">"Admin <em>of</em> company X, which <em>owns</em> account Y"</p><p class="small muted">A natural fit for corporate banking hierarchies.</p></div>
+  </div>
+  <p>Principles you'll defend in every design review: <strong>least privilege</strong>, <strong>default deny</strong>, <strong>separation of duties</strong> (maker ≠ checker) and <strong>need-to-know</strong>.</p>
+
+  <h2 id="c-fed">Federation and the IdP</h2>
+  <p>Without an IdP, every application keeps its own passwords. With one, applications <em>delegate</em> authentication and trust a signed statement from the IdP.</p>
+  <figure class="diagram">
+    <svg viewBox="0 0 360 250" role="img" aria-label="Trust triangle between user, IdP and service provider">
+      <defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect class="bx teal" x="115" y="14" width="130" height="50" rx="10"/>
+      <text class="t" x="180" y="36" text-anchor="middle">Identity Provider</text>
+      <text class="s" x="180" y="52" text-anchor="middle">AM · PingFederate · Okta</text>
+      <rect class="bx blue" x="8" y="180" width="120" height="50" rx="10"/>
+      <text class="t" x="68" y="202" text-anchor="middle">User / Browser</text>
+      <text class="s" x="68" y="218" text-anchor="middle">subject</text>
+      <rect class="bx amber" x="232" y="180" width="120" height="50" rx="10"/>
+      <text class="t" x="292" y="202" text-anchor="middle">App (SP / RP)</text>
+      <text class="s" x="292" y="218" text-anchor="middle">relying party</text>
+      <path class="ar" d="M80 178 L140 68" marker-end="url(#m1)"/>
+      <text class="s" x="44" y="120">① log in at IdP</text>
+      <path class="ar acc" d="M220 68 L280 178" marker-end="url(#m1)" marker-start="url(#m1)" stroke-dasharray="4 3"/>
+      <text class="s" x="252" y="112">trust: metadata</text>
+      <text class="s" x="252" y="125">+ signing keys</text>
+      <path class="ar" d="M130 205 L228 205" marker-end="url(#m1)"/>
+      <text class="s" x="180" y="196" text-anchor="middle">② signed token</text>
+      <text class="s" x="180" y="243" text-anchor="middle">App never sees the password, only verifies the signature.</text>
+    </svg>
+    <figcaption>The federation trust triangle. Every SSO protocol is a variation of this.</figcaption>
+  </figure>
+  <ul>
+    <li><strong>IdP</strong> (Identity Provider) authenticates and issues assertions or tokens.</li>
+    <li><strong>SP / RP</strong> (Service Provider in SAML, Relying Party in OIDC) consumes them.</li>
+    <li><strong>Trust</strong> is established in advance by exchanging metadata, certificates, client IDs and redirect URIs.</li>
+    <li><strong>SSO</strong> follows naturally: one IdP session, many apps.</li>
+  </ul>
+
+  <h2 id="c-proto">Protocols at a glance</h2>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Protocol</th><th>Purpose</th><th>Artifact</th><th>Where you see it</th></tr>
+      <tr><td>SAML 2.0</td><td>Browser SSO</td><td>Signed XML assertion</td><td>Enterprise and legacy apps, SaaS</td></tr>
+      <tr><td>OAuth 2.0</td><td><strong>Delegated authorization</strong> for APIs</td><td>Access token</td><td>APIs, mobile, partner integrations</td></tr>
+      <tr><td>OIDC</td><td>Authentication on top of OAuth</td><td>ID token (JWT)</td><td>Modern login, mobile banking</td></tr>
+      <tr><td>LDAP</td><td>Directory read/write</td><td>Entries in a tree (DIT)</td><td>AD, PingDS, PingDirectory</td></tr>
+      <tr><td>SCIM 2.0</td><td>User provisioning</td><td>REST/JSON user and group</td><td>Pushing accounts to SaaS</td></tr>
+      <tr><td>FIDO2 / WebAuthn</td><td>Phishing-resistant authentication</td><td>Public-key challenge signature</td><td>Passkeys, security keys</td></tr>
+    </table>
+  </div>
+
+  <h2 id="c-tokens">Tokens</h2>
+  <div class="grid three">
+    <div class="card"><span class="pill blue">ID TOKEN</span><p class="small"><strong>For the app.</strong> Says who the user is and how they logged in. Never send it to APIs as a credential.</p></div>
+    <div class="card"><span class="pill teal">ACCESS TOKEN</span><p class="small"><strong>For the API.</strong> Says what the bearer may do (scopes, audience). Short-lived, typically 5–15 minutes.</p></div>
+    <div class="card"><span class="pill amber">REFRESH TOKEN</span><p class="small"><strong>For the IdP.</strong> Gets new access tokens. Long-lived, so rotate it and protect it like a password.</p></div>
+  </div>
+  <p>JWT anatomy. Three Base64URL parts joined with dots:</p>
+  <div class="jwt"><span class="h">eyJhbGciOiJSUzI1NiIsImtpZCI6ImsxIn0</span>.<span class="p">eyJpc3MiOiJodHRwczovL2lkcC5iYW5rIiwic3ViIjoiYWRpIn0</span>.<span class="g">kX9f...Qw</span></div>
+  <div class="jwt-parts">
+    <div class="bg-amber" style="color:inherit"><b style="color:var(--bad)">Header</b>: algorithm + key id
+      <pre>{ "alg": "RS256", "kid": "k1" }</pre></div>
+    <div class="bg-violet" style="color:inherit"><b style="color:var(--violet)">Payload</b>: claims
+      <pre>{ "iss": "https://idp.bank/am/oauth2/customers",
+  "sub": "adi", "aud": "transfer-api",
+  "scope": "transfers:write", "acr": "mfa",
+  "exp": 1765700000 }</pre></div>
+    <div class="bg-teal" style="color:inherit"><b style="color:var(--accent)">Signature</b>: made with the IdP's private key and verified with its public key from the <code>JWKS</code> endpoint.</div>
+  </div>
+  <div class="callout warn"><b class="t">Signed is not encrypted</b><p>Anyone can read a JWT payload. Never put secrets or unnecessary PII in it.</p></div>
+
+  <h2 id="c-life">The identity lifecycle</h2>
+  <ol class="flow">
+    <li><b>Joiner</b><span>HR creates the employee. IDM provisions accounts and birthright roles.</span></li>
+    <li><b>Mover</b><span>Department changes. Grant new access <em>and remove old access</em>, or privilege creep sets in.</span></li>
+    <li><b>Review</b><span>Managers periodically recertify access. Auditors look closely at this.</span></li>
+    <li><b>Leaver</b><span>Disable everywhere immediately and revoke sessions and tokens, not just the IdP account.</span></li>
+  </ol>
+
+  <div class="card" style="margin-top:28px">
+    <h4>Next</h4>
+    <p class="small muted">See how these pieces are wired together in a real deployment.</p>
+    <a class="btn" href="#/architecture">2 · Architecture →</a>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 2. ARCHITECTURE -->
+<!-- ============================================================ -->
+<section class="page" id="page-architecture" data-title="Architecture">
+  <div class="eyebrow">Part 2 · Architecture</div>
+  <h1>How an IAM platform is wired</h1>
+  <p class="lead">A reference architecture for a bank, with the ForgeRock and Ping product names at each layer.</p>
+
+  <div class="toc">
+    <button data-go="a-ref">Reference diagram</button>
+    <button data-go="a-inside">Inside the IdP</button>
+    <button data-go="a-map">Product map</button>
+    <button data-go="a-login">A login, step by step</button>
+    <button data-go="a-journey">Journeys</button>
+    <button data-go="a-session">Sessions</button>
+    <button data-go="a-pdp">PEP / PDP</button>
+    <button data-go="a-deploy">Deployment</button>
+    <button data-go="a-bound">Boundaries</button>
+  </div>
+
+  <h2 id="a-ref">Reference architecture</h2>
+  <figure class="diagram">
+    <svg viewBox="0 0 360 740" role="img" aria-label="Layered IAM reference architecture">
+      <defs>
+        <marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <text class="lbl" x="6" y="14">CHANNELS</text>
+      <g>
+        <rect class="bx blue" x="6" y="22" width="84" height="44" rx="9"/><text class="t" x="48" y="41" text-anchor="middle">Mobile app</text><text class="s" x="48" y="56" text-anchor="middle">customers</text>
+        <rect class="bx blue" x="94" y="22" width="84" height="44" rx="9"/><text class="t" x="136" y="41" text-anchor="middle">Internet bank</text><text class="s" x="136" y="56" text-anchor="middle">customers</text>
+        <rect class="bx blue" x="182" y="22" width="84" height="44" rx="9"/><text class="t" x="224" y="41" text-anchor="middle">Branch apps</text><text class="s" x="224" y="56" text-anchor="middle">workforce</text>
+        <rect class="bx blue" x="270" y="22" width="84" height="44" rx="9"/><text class="t" x="312" y="41" text-anchor="middle">Partner API</text><text class="s" x="312" y="56" text-anchor="middle">B2B / fintech</text>
+      </g>
+      <path class="ar" d="M48 66 V96" marker-end="url(#m2)"/><path class="ar" d="M136 66 V96" marker-end="url(#m2)"/>
+      <path class="ar" d="M224 66 V96" marker-end="url(#m2)"/><path class="ar" d="M312 66 V96" marker-end="url(#m2)"/>
+
+      <rect class="bx amber" x="6" y="100" width="348" height="62" rx="10"/>
+      <text class="lbl" x="16" y="116">EDGE · POLICY ENFORCEMENT POINT</text>
+      <text class="t" x="180" y="134" text-anchor="middle">Gateway / Agents</text>
+      <text class="s" x="180" y="150" text-anchor="middle">PingGateway · PingAccess · API gateway · web agents</text>
+
+      <path class="ar acc" d="M180 162 V190" marker-end="url(#m2)" marker-start="url(#m2)"/>
+      <text class="s" x="188" y="180">redirect to login · validate token</text>
+
+      <rect class="zone" x="6" y="194" width="348" height="214" rx="12"/>
+      <text class="lbl" x="16" y="210">IDENTITY PROVIDER (IdP)</text>
+      <rect class="bx teal" x="16" y="218" width="160" height="86" rx="9"/>
+      <text class="t" x="96" y="244" text-anchor="middle">Authentication</text>
+      <text class="s" x="96" y="262" text-anchor="middle">journeys · trees · flows</text>
+      <text class="s" x="96" y="278" text-anchor="middle">PingAM · DaVinci</text>
+      <text class="s" x="96" y="292" text-anchor="middle">PingFederate policies</text>
+      <rect class="bx teal" x="184" y="218" width="160" height="86" rx="9"/>
+      <text class="t" x="264" y="244" text-anchor="middle">Federation &amp; OAuth AS</text>
+      <text class="s" x="264" y="262" text-anchor="middle">OIDC · SAML · tokens</text>
+      <text class="s" x="264" y="278" text-anchor="middle">sessions · SSO</text>
+      <text class="s" x="264" y="292" text-anchor="middle">PingAM · PingFederate</text>
+      <rect class="bx violet" x="16" y="312" width="160" height="86" rx="9"/>
+      <text class="t" x="96" y="338" text-anchor="middle">Authorization (PDP)</text>
+      <text class="s" x="96" y="356" text-anchor="middle">policies → decisions</text>
+      <text class="s" x="96" y="372" text-anchor="middle">AM policy sets</text>
+      <text class="s" x="96" y="386" text-anchor="middle">PingAuthorize</text>
+      <rect class="bx blue" x="184" y="312" width="160" height="86" rx="9"/>
+      <text class="t" x="264" y="338" text-anchor="middle">Risk &amp; MFA</text>
+      <text class="s" x="264" y="356" text-anchor="middle">device · behaviour · push</text>
+      <text class="s" x="264" y="372" text-anchor="middle">PingOne Protect</text>
+      <text class="s" x="264" y="386" text-anchor="middle">PingID · ForgeRock Authenticator</text>
+
+      <path class="ar" d="M180 408 V438" marker-end="url(#m2)" marker-start="url(#m2)"/>
+      <text class="s" x="188" y="427">LDAP read / write</text>
+
+      <rect class="bx" x="6" y="442" width="348" height="66" rx="10"/>
+      <text class="lbl" x="16" y="458">DATA LAYER</text>
+      <text class="t" x="180" y="476" text-anchor="middle">Directory / data stores</text>
+      <text class="s" x="180" y="494" text-anchor="middle">PingDS · PingDirectory · users · credentials · CTS tokens · config</text>
+
+      <path class="ar" d="M180 508 V538" marker-end="url(#m2)" marker-start="url(#m2)"/>
+      <text class="s" x="188" y="527">sync</text>
+
+      <rect class="bx violet" x="6" y="542" width="348" height="62" rx="10"/>
+      <text class="lbl" x="16" y="558">IDENTITY MANAGEMENT</text>
+      <text class="t" x="180" y="576" text-anchor="middle">PingIDM: mappings · reconciliation · JML</text>
+      <text class="s" x="180" y="592" text-anchor="middle">ICF connectors · workflows · access requests</text>
+
+      <path class="ar" d="M48 604 V632" marker-end="url(#m2)" marker-start="url(#m2)"/><path class="ar" d="M136 604 V632" marker-end="url(#m2)" marker-start="url(#m2)"/>
+      <path class="ar" d="M224 604 V632" marker-end="url(#m2)" marker-start="url(#m2)"/><path class="ar" d="M312 604 V632" marker-end="url(#m2)" marker-start="url(#m2)"/>
+      <rect class="bx" x="6" y="636" width="84" height="44" rx="9"/><text class="t" x="48" y="655" text-anchor="middle">HR system</text><text class="s" x="48" y="670" text-anchor="middle">source of truth</text>
+      <rect class="bx" x="94" y="636" width="84" height="44" rx="9"/><text class="t" x="136" y="655" text-anchor="middle">Active Dir.</text><text class="s" x="136" y="670" text-anchor="middle">workforce</text>
+      <rect class="bx" x="182" y="636" width="84" height="44" rx="9"/><text class="t" x="224" y="655" text-anchor="middle">Core banking</text><text class="s" x="224" y="670" text-anchor="middle">users · roles</text>
+      <rect class="bx" x="270" y="636" width="84" height="44" rx="9"/><text class="t" x="312" y="655" text-anchor="middle">Other apps</text><text class="s" x="312" y="670" text-anchor="middle">SCIM / DB / CSV</text>
+
+      <rect class="bx amber" x="6" y="694" width="348" height="38" rx="10"/>
+      <text class="t" x="180" y="712" text-anchor="middle">Audit events → SIEM</text>
+      <text class="s" x="180" y="726" text-anchor="middle">every layer logs who · what · when · how authenticated</text>
+    </svg>
+    <figcaption>Top to bottom: traffic enters at the edge, identity is proven in the IdP, data lives in the directory, and IDM keeps it all in sync with HR and target systems.</figcaption>
+  </figure>
+
+  <div class="grid two">
+    <div class="card"><span class="pill amber">EDGE / PEP</span><p class="small">Intercepts every request. If there's no valid session or token, it redirects to the IdP. Otherwise it enforces the decision and passes identity downstream. <strong>Never trust the app to do this alone.</strong></p></div>
+    <div class="card"><span class="pill teal">IdP</span><p class="small">The brain: orchestrates authentication, issues sessions and tokens, federates with other parties, and evaluates coarse policies.</p></div>
+    <div class="card"><span class="pill">DATA</span><p class="small">LDAP directories hold identities, credentials and often the <em>token store</em> (ForgeRock CTS). These must be replicated and highly available, or nobody logs in.</p></div>
+    <div class="card"><span class="pill violet">IDM</span><p class="small">Keeps identity data consistent across systems: who exists, what they should have, and fixing what drifted.</p></div>
+  </div>
+
+  <h2 id="a-inside">Inside the IdP engine</h2>
+  <p>ForgeRock <strong>PingAM</strong> (formerly ForgeRock Access Management) and <strong>PingFederate</strong> look different, but internally they have the same modules:</p>
+  <ol class="flow">
+    <li><b>Authentication orchestration</b><span>Journeys/trees (AM), DaVinci flows, or authentication policy trees (PingFederate). These decide <em>which</em> steps to run.</span></li>
+    <li><b>Session service</b><span>Creates and tracks the SSO session. AM stores it server-side in the CTS or client-side as a signed cookie.</span></li>
+    <li><b>Federation and OAuth/OIDC provider</b><span>SAML IdP/SP, OAuth authorization server, OIDC provider. Issues tokens and validates clients.</span></li>
+    <li><b>Policy engine</b><span>Evaluates authorization policies (AM policy sets, PingAuthorize) and returns decisions plus <em>advices</em>.</span></li>
+    <li><b>Identity and data stores</b><span>Connects to LDAP/AD for users and credentials, and to stores for config, tokens and devices.</span></li>
+    <li><b>Audit and monitoring</b><span>Access, activity and authentication logs, plus metrics. Shipped to the SIEM.</span></li>
+  </ol>
+
+  <h2 id="a-map">Product map: ForgeRock ↔ Ping ↔ Okta</h2>
+  <p class="small muted">Ping Identity acquired ForgeRock in 2023, and the ForgeRock products were renamed (AM → PingAM, IDM → PingIDM, DS → PingDS, IG → PingGateway). You'll still see both names in docs and in your colleagues' vocabulary.</p>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Capability</th><th>ForgeRock line</th><th>Classic Ping line</th><th>Okta (what you know)</th></tr>
+      <tr><td>Auth orchestration</td><td>PingAM journeys / trees</td><td>PingFederate policies · PingOne DaVinci</td><td>Authentication policies</td></tr>
+      <tr><td>OAuth / OIDC / SAML</td><td>PingAM</td><td>PingFederate</td><td>Custom Authorization Server</td></tr>
+      <tr><td>Directory</td><td>PingDS</td><td>PingDirectory</td><td>Universal Directory</td></tr>
+      <tr><td>Provisioning / sync</td><td>PingIDM</td><td>PingDataSync · PingOne provisioning</td><td>Lifecycle Mgmt · Workflows</td></tr>
+      <tr><td>Gateway / PEP</td><td>PingGateway · web/Java agents</td><td>PingAccess</td><td>Okta Access Gateway</td></tr>
+      <tr><td>Fine-grained authz</td><td>AM policy sets</td><td>PingAuthorize</td><td>(limited; usually in app)</td></tr>
+      <tr><td>MFA</td><td>ForgeRock Authenticator</td><td>PingID · PingOne MFA</td><td>Okta Verify</td></tr>
+      <tr><td>Risk</td><td>Intelligent Access / risk nodes</td><td>PingOne Protect</td><td>ThreatInsight · risk policies</td></tr>
+      <tr><td>SaaS version</td><td>PingOne Advanced Identity Cloud</td><td>PingOne</td><td>Okta (SaaS only)</td></tr>
+    </table>
+  </div>
+
+  <h2 id="a-login">A login, step by step (OIDC + PKCE)</h2>
+  <p>Mobile banking app → PingAM (or PingFederate) → transfer API.</p>
+  <ol class="seq">
+    <li><div><div class="hop"><span class="actor u">App</span>→<span class="actor u">App</span></div><div class="msg">Generates <code>code_verifier</code> (random) and <code>code_challenge = SHA256(verifier)</code>, plus <code>state</code> and <code>nonce</code>.</div></div></li>
+    <li><div><div class="hop"><span class="actor u">App</span>→<span class="actor i">IdP</span></div><div class="msg"><code>/authorize?client_id&amp;redirect_uri&amp;scope=openid transfers&amp;code_challenge&amp;state&amp;nonce</code></div></div></li>
+    <li><div><div class="hop"><span class="actor i">IdP</span>⇄<span class="actor u">User</span></div><div class="msg">Runs the <strong>journey</strong>: username/password → device check → risk → MFA if needed. Creates the IdP session.</div></div></li>
+    <li><div><div class="hop"><span class="actor i">IdP</span>→<span class="actor u">App</span></div><div class="msg">Redirects to <code>redirect_uri?code=…&amp;state=…</code>. The app checks that <code>state</code> matches.</div></div></li>
+    <li><div><div class="hop"><span class="actor u">App</span>→<span class="actor i">IdP</span></div><div class="msg">Back channel: <code>POST /token</code> with code + <code>code_verifier</code>. The IdP checks that the hash matches the challenge.</div></div></li>
+    <li><div><div class="hop"><span class="actor i">IdP</span>→<span class="actor u">App</span></div><div class="msg">Returns the ID token (checked by the app: sig, iss, aud, nonce, exp), an access token and a refresh token.</div></div></li>
+    <li><div><div class="hop"><span class="actor u">App</span>→<span class="actor a">Gateway</span>→<span class="actor r">API</span></div><div class="msg"><code>Authorization: Bearer &lt;access_token&gt;</code>. The PEP validates signature, <code>exp</code>, <code>aud</code> and scope. The API applies business rules.</div></div></li>
+  </ol>
+
+  <h2 id="a-journey">How journeys (authentication trees) work</h2>
+  <p>This is the core of how ForgeRock and Ping think. Authentication is not one fixed screen. It's a <strong>graph of nodes</strong>. Each node does one thing and exits through an <strong>outcome</strong> (true/false, low/medium/high). Outcomes connect to the next node.</p>
+  <div class="legend"><span><i style="background:var(--blue)"></i>collect input</span><span><i style="background:var(--amber)"></i>decision</span><span><i style="background:var(--violet)"></i>action</span><span><i style="background:var(--ok)"></i>success</span><span><i style="background:var(--bad)"></i>failure</span></div>
+  <div class="journey">
+    <div class="jnode collect"><div class="jbox"><div class="ty">Collector</div><div class="nm">Page Node [Username + Password]</div><div class="ds">Renders one screen with two collectors and writes to <em>shared state</em>.</div><div class="outs"><span class="out">→ next</span></div></div></div>
+    <div class="jnode decide"><div class="jbox"><div class="ty">Decision</div><div class="nm">Data Store Decision</div><div class="ds">Checks the credentials against the identity store (DS/AD).</div><div class="outs"><span class="out y">True</span><span class="out n">False → Retry Limit</span></div></div></div>
+    <div class="jnode decide"><div class="jbox"><div class="ty">Decision</div><div class="nm">Scripted Decision (risk)</div><div class="ds">Your JavaScript. Reads shared state, calls a risk API, returns any outcome you define.</div><div class="outs"><span class="out y">low</span><span class="out">high → MFA</span></div></div></div>
+    <div class="jnode action"><div class="jbox"><div class="ty">Action</div><div class="nm">Push Sender → Push Result Verifier</div><div class="ds">MFA through the authenticator app.</div><div class="outs"><span class="out y">Success</span><span class="out n">Failure / Expired</span></div></div></div>
+    <div class="jnode end"><div class="jbox"><div class="ty">Terminal</div><div class="nm">Success</div><div class="ds">The session is created at the journey's auth level, with session properties set.</div></div></div>
+  </div>
+  <ul>
+    <li><strong>Shared state / transient state:</strong> the data bag passed between nodes. Transient state holds secrets such as passwords, which are never persisted.</li>
+    <li><strong>Inner Tree Evaluator:</strong> calls a sub-journey, so you can reuse "MFA" or "Registration" like a function.</li>
+    <li><strong>Auth level:</strong> each journey or node can raise the session's assurance level, which policies later demand for step-up.</li>
+    <li><strong>Ping equivalents:</strong> DaVinci flows (connectors + nodes on a canvas) or PingFederate authentication policies (adapters + selectors in a tree).</li>
+  </ul>
+
+  <h2 id="a-session">Sessions: three layers, three lifetimes</h2>
+  <div class="layers">
+    <div class="layer bg-teal"><b>IdP session</b><span>AM cookie (<code>iPlanetDirectoryPro</code> by default) · SSO for all apps · e.g. 8h max, 30m idle</span></div>
+    <div class="layer bg-amber"><b>App session</b><span>App's own cookie · independent of the IdP</span></div>
+    <div class="layer bg-violet"><b>Tokens</b><span>Access token 5–15m · refresh token hours to days · valid until expiry unless revoked/introspected</span></div>
+  </div>
+  <div class="grid two">
+    <div class="card"><h4>Server-side sessions (CTS)</h4><p class="small">The session lives in the <strong>Core Token Service</strong> on PingDS. The cookie is just a reference. Supports instant logout and kill-switch, and session lists. Costs: a stateful DS, plus replication latency between sites.</p></div>
+    <div class="card"><h4>Client-side sessions</h4><p class="small">The session is a signed and encrypted JWT in the cookie. No CTS lookup, so it scales easily. Costs: harder revocation (a denylist is needed), cookie size, and key management.</p></div>
+  </div>
+  <div class="callout warn"><b class="t">Classic gap</b><p>Ending the IdP session does <em>not</em> end app sessions or already-issued tokens. Leaver and account-takeover response must also revoke refresh tokens and use back-channel logout or short token lifetimes.</p></div>
+
+  <h2 id="a-pdp">Authorization architecture: PEP, PDP, PIP, PAP</h2>
+  <ol class="flow">
+    <li><b>PEP (Policy Enforcement Point)</b><span>Gateway, agent or API middleware intercepts the request and asks for a decision.</span></li>
+    <li><b>PDP (Policy Decision Point)</b><span>AM policy engine or PingAuthorize evaluates: subject + resource + action + environment.</span></li>
+    <li><b>PIP (Policy Information Point)</b><span>Fetches missing attributes: user branch from DS, account owner from core banking, risk score.</span></li>
+    <li><b>Decision returned</b><span>Allow / deny, plus <strong>advices</strong> (e.g. "auth level 3 required") or obligations. The PEP enforces it.</span></li>
+    <li><b>PAP (Policy Administration Point)</b><span>Where policies are authored, versioned and reviewed. Treat it like code (Git, CI, approvals).</span></li>
+  </ol>
+
+  <h2 id="a-deploy">Deployment topology (self-managed)</h2>
+  <div class="topo">
+    <div class="site"><div class="ttl">Site A</div>
+      <div class="n bg-amber">Load balancer</div>
+      <div class="n bg-teal">AM / PF node ×N</div>
+      <div class="n bg-violet">IDM ×2</div>
+      <div class="n bg-blue">DS: users · CTS · config</div>
+    </div>
+    <div class="repl">⇄ multi-master replication ⇄</div>
+    <div class="site"><div class="ttl">Site B</div>
+      <div class="n bg-amber">Load balancer</div>
+      <div class="n bg-teal">AM / PF node ×N</div>
+      <div class="n bg-violet">IDM ×2</div>
+      <div class="n bg-blue">DS: users · CTS · config</div>
+    </div>
+  </div>
+  <ul>
+    <li><strong>Engines are close to stateless</strong> (AM, PingFederate engine nodes). Scale them horizontally. State lives in DS.</li>
+    <li><strong>DS is the heart.</strong> If CTS is slow, every login is slow. Size it, monitor replication delay, and keep the CTS separate from user data.</li>
+    <li>PingFederate uses <strong>one admin node plus engine nodes</strong>. Config is replicated from admin to engines.</li>
+    <li>ForgeRock on Kubernetes: <strong>ForgeOps</strong> reference images and Helm/Kustomize. Config is promoted through environments as files, not clicked.</li>
+    <li>SaaS option: <strong>PingOne Advanced Identity Cloud</strong> runs all of this for you. You configure journeys, scripts and connectors.</li>
+  </ul>
+
+  <h2 id="a-bound">What belongs in the IdP vs your app</h2>
+  <div class="table-wrap">
+    <table>
+      <tr><th>Concern</th><th>IdP</th><th>Your service</th></tr>
+      <tr><td>How the user logged in</td><td>✅ journeys, MFA, risk</td><td>Read <code>acr</code>/<code>amr</code> only</td></tr>
+      <tr><td>Coarse access</td><td>✅ scopes, groups, app assignment</td><td>Check scope/aud</td></tr>
+      <tr><td>Business rules (limits, ownership)</td><td>Optional via PDP</td><td>✅ close to the data</td></tr>
+      <tr><td>Maker ≠ checker</td><td>❌</td><td>✅ domain logic</td></tr>
+      <tr><td>Transaction approval</td><td>✅ step-up / signing journey</td><td>✅ verify it's bound to this transaction</td></tr>
+      <tr><td>Audit</td><td>✅ auth events</td><td>✅ business events, correlated by subject + session id</td></tr>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top:28px">
+    <h4>Next</h4>
+    <p class="small muted">The concepts you need to understand in depth.</p>
+    <a class="btn" href="#/core">3 · Core concepts →</a>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 3. CORE CONCEPTS -->
+<!-- ============================================================ -->
+<section class="page" id="page-core" data-title="Core concepts">
+  <div class="eyebrow">Part 3 · Must know</div>
+  <h1>Core concepts you must understand</h1>
+  <p class="lead">Tap a topic to expand it. Each one ends with a <em>you know it when…</em> check. If you can't answer it, re-read that topic.</p>
+  <div id="coreList"></div>
+  <div class="card" style="margin-top:28px">
+    <h4>Next</h4>
+    <p class="small muted">See these concepts applied to real banking problems.</p>
+    <a class="btn" href="#/usecases">4 · Use cases →</a>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- 4. USE CASES -->
+<!-- ============================================================ -->
+<section class="page" id="page-usecases" data-title="Use cases">
+  <div class="eyebrow">Part 4 · Use cases</div>
+  <h1>Banking problems, solved with an IdP</h1>
+  <p class="lead">Each case shows the <strong>journey</strong> as the IdP would run it, then how to build it in <strong>ForgeRock (PingAM/IDM)</strong> and in <strong>Ping (PingFederate/DaVinci/PingAccess)</strong>, and the pitfalls.</p>
+  <div class="uc-filter" id="ucFilter"></div>
+  <div id="ucList"></div>
+</section>
+
+<!-- ============================================================ -->
+<!-- QUIZ -->
+<!-- ============================================================ -->
+<section class="page" id="page-quiz" data-title="Quiz">
+  <div class="eyebrow">Test yourself</div>
+  <h1>Quiz</h1>
+  <div id="quizRoot"></div>
+</section>
+
+</main>
+
+<footer>
+  <p>Learning material. Product names are trademarks of their owners. Always confirm behaviour against the official ForgeRock/Ping documentation for your version.</p>
+</footer>
+
+<nav class="tabbar" aria-label="Main">
+  <a href="#/concept" data-route="concept"><svg viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6.5A2.5 2.5 0 0 0 4 21.5a2.5 2.5 0 0 0 2.5 2.5"/><path d="M8 7h8M8 11h6"/></svg>Concept</a>
+  <a href="#/architecture" data-route="architecture"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5z"/><path d="m2 13 10 5 10-5"/><path d="m2 17.5 10 5 10-5"/></svg>Architecture</a>
+  <a href="#/core" data-route="core"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M17 6l2.5 2.5M15 8l2 2"/></svg>Core</a>
+  <a href="#/usecases" data-route="usecases"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>Use cases</a>
+  <a href="#/quiz" data-route="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5M12 17.5h.01"/></svg>Quiz</a>
+</nav>
+
+<script src="js/content.js"></script>
+<script src="js/quiz-data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
